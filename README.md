@@ -78,9 +78,9 @@ Each entry is a file, a directory or a glob pattern; relative entries are resolv
 
 Directories and patterns are reduced by `excludes`:
 
-| Parameter  | Default                              | Description                                       |
-| :--------- | :----------------------------------- | :------------------------------------------------ |
-| `excludes` | `**/target/**`, `**/node_modules/**` | Patterns left out of directories and glob matches |
+| Parameter  | Default                              | Description                                                                 |
+| :--------- | :----------------------------------- | :-------------------------------------------------------------------------- |
+| `excludes` | `**/target/**`, `**/node_modules/**` | Patterns left out of directories and glob matches, relative to `${basedir}` |
 
 A pattern that matches nothing is allowed; a missing file or directory — including the part of
 a pattern before the first glob character — fails the build.

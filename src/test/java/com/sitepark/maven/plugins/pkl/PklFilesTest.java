@@ -1,12 +1,14 @@
 package com.sitepark.maven.plugins.pkl;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 public final class PklFilesTest {
 
@@ -83,8 +85,33 @@ public final class PklFilesTest {
   }
 
   @Test
+  public void testExcludesIgnoreTheDirectoriesAboveTheBasedir(@TempDir final Path tempDir)
+      throws IOException {
+    // like the checkout maven-release-plugin builds in
+    final var basedir = tempDir.resolve("target/checkout");
+    final var source = createFile(basedir.resolve("src/a.pkl"));
+    createFile(basedir.resolve("target/b.pkl"));
+    createFile(basedir.resolve("src/node_modules/c.pkl"));
+    Assertions.assertEquals(
+        Set.of(source),
+        PklFiles.collect(
+            Set.of(basedir.toString()), PklFiles.PKL_FILES, PklFiles.DEFAULT_EXCLUDES, basedir),
+        "directory");
+    Assertions.assertEquals(
+        Set.of(source),
+        PklFiles.collect(
+            Set.of("**/*.pkl"), PklFiles.PKL_FILES, PklFiles.DEFAULT_EXCLUDES, basedir),
+        "glob pattern");
+  }
+
+  @Test
   public void testMissingEntry() {
     Assertions.assertThrows(NoSuchFileException.class, () -> collect(PROJECT_DIR + "/nonexistent"));
+  }
+
+  private static Path createFile(final Path file) throws IOException {
+    Files.createDirectories(file.getParent());
+    return Files.createFile(file);
   }
 
   private static Set<Path> collect(final String entry) throws IOException {

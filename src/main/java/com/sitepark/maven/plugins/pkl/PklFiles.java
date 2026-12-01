@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Collects pkl files from a list of files, directories and glob patterns.
@@ -38,7 +39,9 @@ final class PklFiles {
    * Resolves the given entries against the base directory and collects the matching files.
    * An entry pointing at a file is taken as it is, a directory contributes the files matching
    * {@code directoryIncludes}, and an entry containing glob characters contributes everything
-   * it matches. Both of the latter are reduced by {@code excludes}.
+   * it matches. Both of the latter are reduced by {@code excludes}, which are matched against
+   * the path relative to the base directory, so that they are not tripped up by the directories
+   * the project itself lives in.
    */
   public static Set<Path> collect(
       final Collection<String> entries,
@@ -46,12 +49,13 @@ final class PklFiles {
       final List<String> excludes,
       final Path basedir)
       throws IOException {
-    final var excludeMatchers = matchers(excludes != null ? excludes : DEFAULT_EXCLUDES);
+    final var excludeMatchers = excludeMatchers(excludes != null ? excludes : DEFAULT_EXCLUDES);
     final var files = new LinkedHashSet<Path>();
     for (final var entry : entries) {
       final var resolved = resolve(entry, basedir);
       if (isGlob(resolved)) {
-        collectMatching(globRoot(resolved), matchers(List.of(resolved)), excludeMatchers, files);
+        collectMatching(
+            globRoot(resolved), matchers(List.of(resolved)), excludeMatchers, basedir, files);
         continue;
       }
       final var path = Path.of(resolved);
@@ -63,7 +67,7 @@ final class PklFiles {
         continue;
       }
       // the walk is already rooted at the directory, so the patterns stay unanchored
-      collectMatching(path, matchers(directoryIncludes), excludeMatchers, files);
+      collectMatching(path, matchers(directoryIncludes), excludeMatchers, basedir, files);
     }
     return files;
   }
@@ -72,6 +76,7 @@ final class PklFiles {
       final Path root,
       final List<PathMatcher> includeMatchers,
       final List<PathMatcher> excludeMatchers,
+      final Path basedir,
       final Set<Path> files)
       throws IOException {
     if (!Files.exists(root)) {
@@ -79,7 +84,8 @@ final class PklFiles {
     }
     try (final var walk = Files.walk(root)) {
       walk.filter(Files::isRegularFile)
-          .filter(file -> matches(file, includeMatchers) && !matches(file, excludeMatchers))
+          .filter(file -> matches(file, includeMatchers))
+          .filter(file -> !matches(relativize(file, basedir, root), excludeMatchers))
           .forEach(files::add);
     }
   }
@@ -95,6 +101,17 @@ final class PklFiles {
     }
     final var prefix = basedir.toString();
     return prefix.endsWith("/") ? prefix + normalized : prefix + "/" + normalized;
+  }
+
+  /**
+   * The path the excludes are matched against: relative to the base directory, or to the root of
+   * the walk for files outside of it.
+   */
+  private static Path relativize(final Path file, final Path basedir, final Path root) {
+    if (basedir != null && !basedir.toString().isEmpty() && file.startsWith(basedir)) {
+      return basedir.relativize(file);
+    }
+    return file.startsWith(root) ? root.relativize(file) : file;
   }
 
   private static boolean isGlob(final String entry) {
@@ -120,6 +137,21 @@ final class PklFiles {
     return patterns.stream()
         .map(pattern -> FileSystems.getDefault().getPathMatcher("glob:" + pattern))
         .toList();
+  }
+
+  /**
+   * Like {@link #matchers}, but a leading {@code **}{@code /} also matches no directory at all, as
+   * it does in maven, so that {@code **}{@code /target/**} covers the top level target directory.
+   */
+  private static List<PathMatcher> excludeMatchers(final List<String> patterns) {
+    return matchers(
+        patterns.stream()
+            .flatMap(
+                pattern ->
+                    pattern.startsWith("**/")
+                        ? Stream.of(pattern, pattern.substring(3))
+                        : Stream.of(pattern))
+            .toList());
   }
 
   private static boolean matches(final Path file, final List<PathMatcher> matchers) {
