@@ -10,7 +10,7 @@ A Maven plugin for working with [Pkl](https://pkl-lang.org/) configuration files
 <plugin>
     <groupId>com.sitepark.maven.plugins</groupId>
     <artifactId>pkl-maven-plugin</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <configuration>
         <sources>
             <source>src/main/pkl</source>
@@ -201,7 +201,7 @@ Dependency resolution requires a `PklProject.deps.json` next to the `PklProject`
         <plugin>
             <groupId>com.sitepark.maven.plugins</groupId>
             <artifactId>pkl-maven-plugin</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <version>1.0.0</version>
             <executions>
                 <execution>
                     <id>apply-pkl-format</id>
