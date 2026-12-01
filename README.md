@@ -59,7 +59,7 @@ Display plugin usage information.
 
 Every goal is told what to work on by one parameter, and the name says what kind
 of thing it is - formatting touches **sources**, testing uses **tests** and
-evaluating take entry **modules**, everything they import comes along by itself:
+evaluating takes entry **modules**, everything they import comes along by itself:
 
 | Goal                           | Parameter | Required | Description                                                                   |
 | :----------------------------- | :-------- | :------- | :---------------------------------------------------------------------------- |
@@ -189,7 +189,7 @@ Anything configured here takes precedence over the project: `modulePath` over it
 `evaluatorSettings.modulePath`, `tests` over its `tests`. Leaving them out keeps the
 `PklProject` the single source of truth.
 
-Dependency resolution requires a `PklProject.deps.json` next to the `PklProject`. Create it with the `resolve-project` goal (or `pkl project resolve`); The file is static and can be committed.
+Dependency resolution requires a `PklProject.deps.json` next to the `PklProject`. Create it with the `resolve-project` goal (or `pkl project resolve`); the file is static and can be committed.
 
 ## Usage Examples
 
@@ -245,7 +245,7 @@ dependencies {
 }
 ```
 
-This can also be usefull to glob over source files, which is not possible with the `modulepath:` scheme:
+This can also be useful to glob over source files, which is not possible with the `modulepath:` scheme:
 
 ```pkl
 local files = import*("@config/*.pkl")
